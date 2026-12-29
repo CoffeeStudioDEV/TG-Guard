@@ -1,0 +1,19 @@
+<Project>
+  <!-- Shared by Visual Studio, MSBuild and dotnet build. Use Local.props for machine-specific overrides. -->
+  <PropertyGroup>
+    <TgRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\'))</TgRoot>
+    <TgVersion>3.8.1</TgVersion>
+    <TgPackageRoot>$(TgRoot)bin\VS2022</TgPackageRoot>
+    <TgDriverCache>$(TgRoot)obj</TgDriverCache>
+    <TgToolset>v143</TgToolset>
+    <TgWindowsSdk>10.0</TgWindowsSdk>
+  </PropertyGroup>
+  <Import Project="Local.props" Condition="Exists('$(MSBuildThisFileDirectory)Local.props')" />
+  <PropertyGroup>
+    <TgNativeDir>$(TgRoot)obj\native\$(Configuration)\</TgNativeDir>
+    <TgDistDir>$(TgPackageRoot)\$(Configuration)\</TgDistDir>
+    <TgAppDir>$(TgDistDir)TG-Guard\</TgAppDir>
+    <TgPowerShell>$(SystemRoot)\System32\WindowsPowerShell\v1.0\powershell.exe</TgPowerShell>
+    <Version>$(TgVersion)</Version>
+  </PropertyGroup>
+</Project>

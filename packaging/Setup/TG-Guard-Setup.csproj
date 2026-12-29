@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\Packaging.props" />
+  <PropertyGroup>
+    <AssemblyTitle>TG-Guard 安装程序</AssemblyTitle>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Launcher\TG-Guard-Start.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <Compile Include="..\Setup.cs;..\DriverPrerequisite.cs;..\..\GuardLinks.cs" Link="%(Filename)%(Extension)" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.ServiceProcess" />
+    <Reference Include="System.Runtime.Serialization" />
+    <!-- Keep an explicit allowlist. Never include user files found in a release directory. -->
+    <EmbeddedResource Include="$(TgAppDir)TG-Guard.exe;$(TgAppDir)TG-Guard-Start.exe;$(TgAppDir)tgcore.dll;$(TgAppDir)tgusage.exe;$(TgAppDir)VeraCrypt-License.txt;$(TgDriverCache)\veracrypt.sys"
+                      WithCulture="false" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Target Name="VerifyBundledDriver" BeforeTargets="PrepareResources" Condition="'$(DesignTimeBuild)'!='true'">
+    <Exec Command="&quot;$(TgPowerShell)&quot; -NoProfile -NonInteractive -File &quot;$(TgRoot)packaging\prepare-driver.ps1&quot; -Directory &quot;$(TgDriverCache)\.&quot;" />
+  </Target>
+  <Target Name="StageInstaller" AfterTargets="Build" Condition="'$(DesignTimeBuild)'!='true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(TgDistDir)" />
+    <ItemGroup>
+      <FileWrites Include="$(TgDistDir)$(TargetFileName)" />
+    </ItemGroup>
+    <Message Importance="High" Text="Installer -> $(TgDistDir)$(TargetFileName)" />
+  </Target>
+</Project>

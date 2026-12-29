@@ -1,0 +1,14 @@
+{
+  "profiles": {
+    "TG-Guard": {
+      "commandName": "Project",
+      "commandLineArgs": "--settings",
+      "workingDirectory": "$(ProjectDir)"
+    },
+    "TG-Guard (Debug UI sample)": {
+      "commandName": "Project",
+      "commandLineArgs": "--self-test ui",
+      "workingDirectory": "$(ProjectDir)"
+    }
+  }
+}

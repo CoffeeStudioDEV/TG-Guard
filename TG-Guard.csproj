@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="VS2022\TG-Guard.props" />
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ApplicationIcon>native\guard.ico</ApplicationIcon>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <RootNamespace>TgGuard</RootNamespace>
+    <DefaultItemExcludes>$(DefaultItemExcludes);native\**;packaging\**;VS2022\**;tests\**</DefaultItemExcludes>
+    <BuildWithVC Condition="'$(MSBuildRuntimeType)'=='Full' and '$(Platform)'=='x64'">true</BuildWithVC>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BuildWithVC)'=='true' and '$(Configuration)'=='Release'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <PublishDir>$(TgAppDir)</PublishDir>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BuildWithVC)'=='true'">
+    <ProjectReference Include="native\tgcore.vcxproj;native\tgusage.vcxproj"
+                      ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" Private="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(TgNativeDir)tgcore.sha256" LogicalName="TgGuard.tgcore.sha256" />
+    <Content Include="$(TgNativeDir)tgcore.dll" Link="tgcore.dll" CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
+    <Content Include="$(TgNativeDir)tgusage.exe" Link="tgusage.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="native\vendor\License.txt" Link="VeraCrypt-License.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <UpToDateCheckInput Include="$(TgNativeDir)tgcore.sha256;$(TgNativeDir)tgcore.dll;$(TgNativeDir)tgusage.exe" />
+    <UpToDateCheckOutput Include="$(TgAppDir)TG-Guard.exe" Condition="'$(PublishSingleFile)'=='true'" />
+  </ItemGroup>
+
+  <!-- dotnet MSBuild cannot load .vcxproj. Use the same VS toolchain via vswhere. -->
+  <Target Name="NativeCore" BeforeTargets="PrepareForBuild" Condition="'$(BuildWithVC)'!='true' and '$(DesignTimeBuild)'!='true'">
+    <Exec Command="&quot;$(TgPowerShell)&quot; -NoProfile -NonInteractive -File &quot;$(TgRoot)VS2022\build.ps1&quot; -Configuration $(Configuration) -Target Native" />
+  </Target>
+  <Target Name="CheckNativeCore" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)'!='true'">
+    <Error Condition="!Exists('$(TgNativeDir)tgcore.sha256')" Text="Missing tgcore.sha256. Rebuild the tgcore project or rebuild the solution." />
+    <ReadLinesFromFile File="$(TgNativeDir)tgcore.sha256">
+      <Output TaskParameter="Lines" ItemName="CoreHash" />
+    </ReadLinesFromFile>
+    <VerifyFileHash File="$(TgNativeDir)tgcore.dll" Hash="@(CoreHash)" Algorithm="SHA256" />
+  </Target>
+  <!-- Release builds in the VS solution also create the single-file input for the launcher. -->
+  <Target Name="StageGuard" AfterTargets="Build" Condition="'$(BuildWithVC)'=='true' and '$(Configuration)'=='Release' and '$(DesignTimeBuild)'!='true'"
+          DependsOnTargets="PrepareForPublish;ComputeAndCopyFilesToPublishDirectory">
+    <VerifyFileHash File="$(TgAppDir)tgcore.dll" Hash="@(CoreHash)" Algorithm="SHA256" />
+    <Message Importance="High" Text="TG-Guard -> $(TgAppDir)TG-Guard.exe" />
+  </Target>
+</Project>

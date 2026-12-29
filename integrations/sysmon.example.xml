@@ -1,0 +1,26 @@
+<!-- Replace both placeholders with full executable paths. Merge the rules
+     into your existing Sysmon configuration to retain other event filters. -->
+<Sysmon schemaversion="4.91">
+  <EventFiltering>
+    <RuleGroup name="TG-Guard" groupRelation="or">
+      <ImageLoad onmatch="include">
+        <Rule groupRelation="and">
+          <Image condition="is">__TG_GUARD_EXE__</Image>
+          <ImageLoaded condition="end with">.dll</ImageLoaded>
+        </Rule>
+        <Rule groupRelation="and">
+          <Image condition="is">__TELEGRAM_EXE__</Image>
+          <ImageLoaded condition="end with">.dll</ImageLoaded>
+        </Rule>
+      </ImageLoad>
+      <CreateRemoteThread onmatch="include">
+        <TargetImage condition="is">__TG_GUARD_EXE__</TargetImage>
+        <TargetImage condition="is">__TELEGRAM_EXE__</TargetImage>
+      </CreateRemoteThread>
+      <ProcessTampering onmatch="include">
+        <Image condition="is">__TG_GUARD_EXE__</Image>
+        <Image condition="is">__TELEGRAM_EXE__</Image>
+      </ProcessTampering>
+    </RuleGroup>
+  </EventFiltering>
+</Sysmon>

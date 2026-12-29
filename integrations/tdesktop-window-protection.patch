@@ -1,0 +1,18 @@
+diff --git a/Telegram/SourceFiles/platform/win/main_window_win.cpp b/Telegram/SourceFiles/platform/win/main_window_win.cpp
+--- a/Telegram/SourceFiles/platform/win/main_window_win.cpp
++++ b/Telegram/SourceFiles/platform/win/main_window_win.cpp
+@@ -657,7 +657,14 @@
+ void MainWindow::initHook() {
+ 	_hWnd = reinterpret_cast<HWND>(winId());
+ 	if (!_hWnd) {
+ 		return;
+ 	}
+ 
++	// Opt in only for protected launches. This HWND belongs to Telegram.
++	wchar_t protection[2] = {};
++	if (::GetEnvironmentVariableW(L"TG_GUARD_WINDOW_PROTECTION",
++			protection, 2) == 1 && protection[0] == L'1') {
++		::SetWindowDisplayAffinity(_hWnd, WDA_MONITOR);
++	}
++
+ 	WTSRegisterSessionNotification(_hWnd, NOTIFY_FOR_THIS_SESSION);

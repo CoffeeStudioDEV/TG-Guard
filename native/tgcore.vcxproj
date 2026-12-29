@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <Import Project="..\VS2022\TG-Guard.props" />
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{6C5598BD-0A8D-4812-A2B9-931F846CE25A}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>tgcore</RootNamespace>
+    <WindowsTargetPlatformVersion>$(TgWindowsSdk)</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>$(TgToolset)</PlatformToolset>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="..\VS2022\Native.props" />
+  </ImportGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>vendor\src;vendor\src\Common;vendor\src\Crypto;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>UNICODE;_UNICODE;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>bcrypt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SubSystem>Windows</SubSystem>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="core.c" />
+    <ClCompile Include="moduletrust.c" />
+    <ClCompile Include="$(IntDir)FatLayout.c" />
+    <ClCompile Include="vendor\src\Common\Xts.c" />
+    <ClCompile Include="vendor\src\Common\Crc.c" />
+    <ClCompile Include="vendor\src\Common\Endian.c" />
+    <ClCompile Include="vendor\src\Crypto\Aeskey.c" />
+    <ClCompile Include="vendor\src\Crypto\Aescrypt.c" />
+    <ClCompile Include="vendor\src\Crypto\Aestab.c" />
+    <ClInclude Include="exfat.h" />
+    <ClInclude Include="vendor\src\Common\Apidrvr.h" />
+    <ClInclude Include="vendor\src\Common\Fat.h" />
+    <ClInclude Include="vendor\src\Common\Xts.h" />
+    <None Include="vendor\License.txt" />
+    <None Include="write-fat-layout.ps1" />
+    <CustomBuild Include="vendor\src\Common\Fat.c">
+      <Message>Generating FatLayout.c</Message>
+      <Command>"$(TgPowerShell)" -NoProfile -NonInteractive -File "$(ProjectDir)write-fat-layout.ps1" -Destination "$(IntDir)FatLayout.c"</Command>
+      <AdditionalInputs>$(ProjectDir)write-fat-layout.ps1;%(AdditionalInputs)</AdditionalInputs>
+      <Outputs>$(IntDir)FatLayout.c</Outputs>
+    </CustomBuild>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <!-- Only pin a freshly linked image. Incremental builds verify the existing digest in TG-Guard. -->
+  <Target Name="PinLinkedCore" BeforeTargets="PostBuildEvent"
+          Condition="'$(LinkSkippedExecution)'=='false' and '$(DesignTimeBuild)'!='true'">
+    <Exec Command="&quot;$(TgPowerShell)&quot; -NoProfile -NonInteractive -File &quot;$(TgRoot)VS2022\write-hash.ps1&quot; -Image &quot;$(TargetPath)&quot; -Destination &quot;$(OutDir)tgcore.sha256&quot;" />
+  </Target>
+  <Target Name="CleanCoreDigest" AfterTargets="Clean">
+    <Delete Files="$(OutDir)tgcore.sha256" />
+  </Target>
+</Project>

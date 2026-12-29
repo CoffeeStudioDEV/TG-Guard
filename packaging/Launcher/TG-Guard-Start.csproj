@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\Packaging.props" />
+  <PropertyGroup>
+    <AssemblyTitle>TG-Guard 启动器</AssemblyTitle>
+    <LauncherHash>$(TgRoot)obj\packaging\$(Configuration)\launcher.sha256</LauncherHash>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\TG-Guard.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" Private="false" />
+    <Compile Include="..\Launcher.cs" Link="Launcher.cs" />
+    <EmbeddedResource Include="$(LauncherHash)" LogicalName="TgGuard.launch.sha256" WithCulture="false" />
+  </ItemGroup>
+  <Target Name="HashGuard" BeforeTargets="PrepareResources" Condition="'$(DesignTimeBuild)'!='true'">
+    <Exec Command="&quot;$(TgPowerShell)&quot; -NoProfile -NonInteractive -File &quot;$(TgRoot)VS2022\write-hash.ps1&quot; -Image &quot;$(TgAppDir)TG-Guard.exe&quot; -Destination &quot;$(LauncherHash)&quot;" />
+  </Target>
+  <Target Name="StageLauncher" AfterTargets="Build" Condition="'$(DesignTimeBuild)'!='true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(TgAppDir)" />
+    <ItemGroup>
+      <FileWrites Include="$(LauncherHash);$(TgAppDir)$(TargetFileName)" />
+    </ItemGroup>
+  </Target>
+</Project>
